@@ -1,0 +1,19 @@
+resources:
+  pipelines:
+    ecom_cdc_pipeline:
+      name: ecom-cdc-lakehouse-pipeline
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      serverless: true
+      continuous: false # triggered: process new files, then stop
+      channel: CURRENT
+      configuration:
+        bundle.sourcePath: ${workspace.file_path}/src
+        landing_path: /Volumes/${var.catalog}/${var.schema}/landing
+      libraries:
+        - file:
+            path: ../src/pipeline/bronze.py
+        - file:
+            path: ../src/pipeline/silver.py
+        - file:
+            path: ../src/pipeline/gold.py

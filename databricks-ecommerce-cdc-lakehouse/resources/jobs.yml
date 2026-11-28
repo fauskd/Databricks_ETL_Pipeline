@@ -1,0 +1,35 @@
+resources:
+  jobs:
+    ecom_cdc_job:
+      name: ecom-cdc-lakehouse-job
+      description: Setup -> generate a batch of source data -> refresh the lakehouse pipeline.
+      schedule:
+        quartz_cron_expression: "0 0 */6 * * ?" # every 6 hours
+        timezone_id: Europe/Berlin
+        pause_status: PAUSED # turn on in the UI when you want it scheduled
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../src/setup/00_setup.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+
+        - task_key: generate_data
+          depends_on:
+            - task_key: setup
+          notebook_task:
+            notebook_path: ../src/data_generator/generate_events.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              orders_per_batch: "2000"
+              bad_record_rate: "0.03"
+
+        - task_key: refresh_pipeline
+          depends_on:
+            - task_key: generate_data
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.ecom_cdc_pipeline.id}
+            full_refresh: false
